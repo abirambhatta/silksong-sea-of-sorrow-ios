@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-latest
+    # Apple Silicon (macos-latest) queues were timing out; the Intel pool builds the same arm64 iOS app.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
