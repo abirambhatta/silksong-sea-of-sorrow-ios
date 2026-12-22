@@ -7,7 +7,7 @@ Building the full builder needs the LLVM toolchain and support apps made from yo
 (see phone/tools/build.py). The public 1.0 release already contains that kit for Hollow Knight
 1.5.12620 and Silksong 1.0.30000, and none of it is game data. This keeps the release's
 BuilderSupport/, Branding/ and Info.plist, and replaces the app code, profiles and templates with
-the newly built ones. Sea of Sorrow 1.1.33339 needs its own Mac-made kit, so its card stays hidden.
+the newly built ones. sea_of_sorrow_kit.py then adds Silksong 1.1.33339.
 """
 import hashlib
 import plistlib
@@ -17,6 +17,8 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+
+import sea_of_sorrow_kit
 
 APP = 'Payload/HollowLoader.app/'
 FROM_BUILD = ['HollowLoader', 'Profiles', 'ExportTemplate', 'Notices']  # everything compiled or copied from source
@@ -51,9 +53,12 @@ def repack(release, digest, built, out, sign=True):
             (shutil.copytree if source.is_dir() else shutil.copy2)(source, target)
         # The compiler-stage app is a copy of the builder itself (see build.py).
         shutil.copy2(built / 'HollowLoader', app / 'BuilderSupport/CompilerRunner')
+        work = Path(temp) / 'sea-of-sorrow'
+        work.mkdir()
+        sea_of_sorrow_kit.add(app, work)
         shutil.rmtree(app / '_CodeSignature', ignore_errors=True)  # stale after replacing files
         info = plistlib.loads((app / 'Info.plist').read_bytes())
-        info.update(CFBundleShortVersionString='1.1.0', CFBundleVersion='5')
+        info.update(CFBundleShortVersionString='1.2.0', CFBundleVersion='6')
         (app / 'Info.plist').write_bytes(plistlib.dumps(info))
         if sign:  # ad-hoc, as build.py does; LiveContainer signs again on import
             for f in sorted(app.rglob('*')):
