@@ -14,8 +14,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    # Apple Silicon (macos-latest) queues were timing out; the Intel pool builds the same arm64 iOS app.
-    runs-on: macos-15-intel
+    # Two separate Mac pools; whichever gets a runner first produces the IPA. Apple Silicon queues
+    # sometimes time out, so neither job stops the other.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: true
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +55,7 @@ jobs:
             "$RUNNER_TEMP/phone-out/HollowLoader.app" "$RUNNER_TEMP/full/Hollow-Builder-1.1.0-Unsigned.ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: hollow-builder-1.1.0-unsigned-ipa
+          name: hollow-builder-1.1.0-unsigned-ipa-${{ matrix.runner }}
           path: ${{ runner.temp }}/full/Hollow-Builder-1.1.0-Unsigned.ipa
           if-no-files-found: error
           retention-days: 14
