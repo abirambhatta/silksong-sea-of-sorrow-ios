@@ -40,6 +40,8 @@ jobs:
         run: python phone/tests/test_native_imports.py
       - name: Mach-O converter test (compiles MachOConverter.m)
         run: python phone/tests/test_macho_converter.py
+      - name: Bundle compression test (compiles BundleCompression.m)
+        run: python phone/tests/test_bundle_compression.py
       - name: IPA writer test (compiles IPAWriter.m)
         run: python phone/tests/test_streaming_ipa.py
       - name: Compile the iPhone builder app
@@ -53,10 +55,10 @@ jobs:
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/release-1.0.0.ipa" "$RELEASE_URL"
           python phone/tools/repack_release.py "$RUNNER_TEMP/release-1.0.0.ipa" "$RELEASE_SHA256" \
-            "$RUNNER_TEMP/phone-out/HollowLoader.app" "$RUNNER_TEMP/full/Hollow-Builder-1.2.0-Unsigned.ipa"
+            "$RUNNER_TEMP/phone-out/HollowLoader.app" "$RUNNER_TEMP/full/Hollow-Builder-1.2.1-Unsigned.ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: hollow-builder-1.2.0-unsigned-ipa-${{ matrix.runner }}
-          path: ${{ runner.temp }}/full/Hollow-Builder-1.2.0-Unsigned.ipa
+          name: hollow-builder-1.2.1-unsigned-ipa-${{ matrix.runner }}
+          path: ${{ runner.temp }}/full/Hollow-Builder-1.2.1-Unsigned.ipa
           if-no-files-found: error
           retention-days: 14

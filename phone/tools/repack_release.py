@@ -58,7 +58,7 @@ def repack(release, digest, built, out, sign=True):
         sea_of_sorrow_kit.add(app, work)
         shutil.rmtree(app / '_CodeSignature', ignore_errors=True)  # stale after replacing files
         info = plistlib.loads((app / 'Info.plist').read_bytes())
-        info.update(CFBundleShortVersionString='1.2.0', CFBundleVersion='6')
+        info.update(CFBundleShortVersionString='1.2.1', CFBundleVersion='7')
         (app / 'Info.plist').write_bytes(plistlib.dumps(info))
         if sign:  # ad-hoc, as build.py does; LiveContainer signs again on import
             for f in sorted(app.rglob('*')):
