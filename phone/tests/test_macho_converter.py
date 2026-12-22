@@ -18,8 +18,12 @@ int main(int argc,char **argv){@autoreleasepool{NSError *e=nil;NSDictionary *map
  (work/'a.c').write_text('int answer(void){return 42;}\n')
  def build(name,*flags):
   out=work/name;subprocess.run(['xcrun','--sdk','macosx','clang','-target','arm64-apple-macos11','-dynamiclib',str(work/'a.c'),'-o',str(out),*flags],check=True);return out
- # Like a Burst bundle: imports nothing and has no room for another load command.
- tight=build('tight.dylib','-nostdlib','-Wl,-headerpad,0');out=work/'tight.out'
+ # Like a Burst bundle: imports nothing and has 8 spare header bytes, too few for a search path.
+ segment=struct.pack('<II16sQQQQiiII',0x19,152,b'__TEXT',0,4096,0,232,5,5,1,0)
+ section=struct.pack('<16s16sQQIIIIIIII',b'__text',b'__TEXT',216,16,216,2,0,0,0x80000400,0,0,0)
+ version=struct.pack('<IIIIII',0x32,24,1,11<<16,11<<16,0);load=segment+section+version
+ tight=work/'tight.dylib';out=work/'tight.out'
+ tight.write_bytes(struct.pack('<IIIIIIII',0xfeedfacf,0x0100000c,0,6,2,len(load),0x85,0)+load+bytes(8)+b'\xc0\x03\x5f\xd6'*4)
  assert not native_imports.dylibs(tight),native_imports.dylibs(tight)
  subprocess.run([str(tool),str(tight),str(out)],check=True)
  converted=list(commands(out.read_bytes()))
