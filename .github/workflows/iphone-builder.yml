@@ -1,0 +1,43 @@
+name: iPhone builder
+# Compiles the on-device Hollow Builder sources with the iOS SDK and runs the tests that need macOS.
+# No game files are used here: the IPA this produces has no game support packaged in. Sea of Sorrow
+# support (--sea-of-sorrow-support-app) needs your own Mac build of the game and stays a local step.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: iphone-builder-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Use the newest installed Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - run: python -m pip install -r requirements.txt
+      - name: Builder unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Native import table test
+        run: python phone/tests/test_native_imports.py
+      - name: IPA writer test (compiles IPAWriter.m)
+        run: python phone/tests/test_streaming_ipa.py
+      - name: Compile the iPhone builder (no game support)
+        run: python phone/tools/build.py --output "$RUNNER_TEMP/phone-out" --profiles profiles
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hollow-builder-unsigned-ipa
+          path: ${{ runner.temp }}/phone-out/*.ipa
+          if-no-files-found: error
+          retention-days: 14
