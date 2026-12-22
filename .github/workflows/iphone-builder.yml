@@ -1,7 +1,8 @@
 name: iPhone builder
 # Compiles the on-device Hollow Builder sources with the iOS SDK and runs the tests that need macOS.
-# No game files are used here: the IPA this produces has no game support packaged in. Sea of Sorrow
-# support (--sea-of-sorrow-support-app) needs your own Mac build of the game and stays a local step.
+# No game files are used here. The IPA works for Hollow Knight 1.5.12620 and Silksong 1.0.30000 (kit
+# from the 1.0 release). Sea of Sorrow needs a kit made on a Mac from your own game (build.py
+# --sea-of-sorrow-support-app), so its card stays hidden in this build.
 on:
   push:
   pull_request:
@@ -33,11 +34,21 @@ jobs:
         run: python phone/tests/test_native_imports.py
       - name: IPA writer test (compiles IPAWriter.m)
         run: python phone/tests/test_streaming_ipa.py
-      - name: Compile the iPhone builder (no game support)
+      - name: Compile the iPhone builder app
         run: python phone/tools/build.py --output "$RUNNER_TEMP/phone-out" --profiles profiles
+      # The 1.0 release holds the project-authored builder kit (LLVM toolchain, shims, controls) for
+      # Hollow Knight 1.5.12620 and Silksong 1.0.30000. No game data. Pinned by SHA-256.
+      - name: Repack with the 1.0 builder kit
+        env:
+          RELEASE_URL: https://github.com/huzaifahshahid71-ops/HOLLOW-KNIGHT-GAMES-IOS/releases/download/phone-v1.0.0/Hollow-Builder-1.0.0-Unsigned.ipa
+          RELEASE_SHA256: c22577cf2ea77f943177392114cb2111f3de4a8fb296f316d723751e01baa224
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/release-1.0.0.ipa" "$RELEASE_URL"
+          python phone/tools/repack_release.py "$RUNNER_TEMP/release-1.0.0.ipa" "$RELEASE_SHA256" \
+            "$RUNNER_TEMP/phone-out/HollowLoader.app" "$RUNNER_TEMP/full/Hollow-Builder-1.1.0-Unsigned.ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: hollow-builder-unsigned-ipa
-          path: ${{ runner.temp }}/phone-out/*.ipa
+          name: hollow-builder-1.1.0-unsigned-ipa
+          path: ${{ runner.temp }}/full/Hollow-Builder-1.1.0-Unsigned.ipa
           if-no-files-found: error
           retention-days: 14
